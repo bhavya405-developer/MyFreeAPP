@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>My Free Mobile App (PWA)</title>
+  <meta name="description" content="Starter offline-capable progressive web app you can host for free" />
+
+  <!-- Link to manifest -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2b6cb0">
+
+  <!-- Simple styling (Tailwind not required) -->
+  <style>
+    :root{--bg:#f7fbff;--card:#fff;--accent:#2b6cb0}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+    .app{max-width:420px;width:100%}
+    header{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#4fd1c5);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 20px rgba(11,22,55,0.08)}
+    h1{margin:0;font-size:18px}
+    p{color:#334155;margin:6px 0 14px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
+    .row{display:flex;gap:10px}
+    .item{padding:12px;border-radius:10px;border:1px solid #e6eef8;background:#fbfeff}
+    footer{margin-top:14px;font-size:13px;color:#64748b}
+  </style>
+</head>
+<body>
+  <div class="app card">
+    <header>
+      <div class="logo">A</div>
+      <div>
+        <h1>My Free Mobile App</h1>
+        <p>Offline-capable PWA starter you can host for free. Works on Android/iOS browsers.</p>
+      </div>
+    </header>
+
+    <section style="margin-top:12px">
+      <div class="row">
+        <div class="item" style="flex:1">
+          <strong>Notes</strong>
+          <div style="margin-top:8px;font-size:13px;color:#475569">No ads, no tracking, fully client-side. Data stored in browser local storage.</div>
+        </div>
+        <div class="item" style="width:120px;text-align:center">
+          <div id="status">Offline</div>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:14px">
+      <div class="card" style="padding:12px">
+        <label for="noteInput">Type a quick note (saved locally)</label>
+        <div style="display:flex;margin-top:8px;gap:8px">
+          <input id="noteInput" placeholder="Add note..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #e2e8f0" />
+          <button id="saveBtn" class="btn">Save</button>
+        </div>
+        <div id="notesList" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Install: Open browser menu → Add to Home screen (Android). iOS: use Share → Add to Home Screen.</div>
+    </footer>
+  </div>
+
+  <script>
+    // Basic app logic: save notes to localStorage and show online/offline status
+    const input = document.getElementById('noteInput');
+    const saveBtn = document.getElementById('saveBtn');
+    const notesList = document.getElementById('notesList');
+    const status = document.getElementById('status');
+
+    function loadNotes(){
+      const notes = JSON.parse(localStorage.getItem('pwa_notes')||'[]');
+      notesList.innerHTML = notes.length ? notes.map((n,i)=>`<div style="padding:8px;border-radius:8px;margin-bottom:6px;border:1px solid #eef2ff;background:#fff"><div style="font-size:14px">${escapeHtml(n)}</div><div style="font-size:12px;color:#64748b;margin-top:6px">#${i+1}</div></div>`).join('') : '<div style="color:#9aa7bd">No notes yet</div>';
+    }
+
+    function escapeHtml(s){return s.replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c])}
+
+    saveBtn.addEventListener('click', ()=>{
+      const v = input.value.trim(); if(!v) return;
+      const notes = JSON.parse(localStorage.getItem('pwa_notes')||'[]');
+      notes.unshift(v);
+      localStorage.setItem('pwa_notes', JSON.stringify(notes));
+      input.value = '';
+      loadNotes();
+    });
+
+    window.addEventListener('load', loadNotes);
+
+    function updateOnlineStatus(){ status.textContent = navigator.onLine ? 'Online' : 'Offline'; }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // Register service worker
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('SW register failed', e));
+    }
+  </script>
+</body>
+</html>
